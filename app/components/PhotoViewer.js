@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-export default function PhotoViewer({ photos, place }) {
+export default function PhotoViewer({ photos, place, isOwner, deletePhotoAction }) {
   const [open, setOpen] = useState(false);
   const [index, setIndex] = useState(0);
   const stripRef = useRef(null);
@@ -61,8 +61,8 @@ export default function PhotoViewer({ photos, place }) {
             setIndex(Math.round(el.scrollLeft / el.clientWidth));
           }}
         >
-          {photos.map((url) => (
-            <img key={url} src={url} alt={place} />
+          {photos.map((p) => (
+            <img key={p.id} src={p.url} alt={place} />
           ))}
         </div>
 
@@ -79,8 +79,21 @@ export default function PhotoViewer({ photos, place }) {
         )}
 
         <div className="viewer-caption">
-          <strong>{place}</strong>
-          {photos.length > 1 ? ` · ${index + 1} / ${photos.length}` : ""}
+          <span>
+            <strong>{place}</strong>
+            {photos.length > 1 ? ` · ${index + 1} / ${photos.length}` : ""}
+          </span>
+          {isOwner && photos.length > 1 && photos[index] && (
+            <form
+              action={deletePhotoAction}
+              onSubmit={(e) => {
+                if (!window.confirm("Remove this photo from the post?")) e.preventDefault();
+              }}
+            >
+              <input type="hidden" name="photo_id" value={photos[index].id} />
+              <button type="submit" className="viewer-remove">Remove photo</button>
+            </form>
+          )}
         </div>
       </div>
     </div>
@@ -96,8 +109,8 @@ export default function PhotoViewer({ photos, place }) {
         }}
         style={{ cursor: "pointer" }}
       >
-        {photos.map((url) => (
-          <img key={url} src={url} alt={place} />
+        {photos.map((p) => (
+          <img key={p.id} src={p.url} alt={place} />
         ))}
       </div>
 

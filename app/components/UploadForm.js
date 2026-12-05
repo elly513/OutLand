@@ -86,7 +86,7 @@ export default function UploadForm() {
 
   return (
     <form className="upload-card" onSubmit={handleSubmit}>
-      <h2>Share a hike</h2>
+      <h2>Share Your OutLand Moment</h2>
       <p className="upload-sub">Share your latest adventure with friends.</p>
 
       <div className="form-stack">
@@ -132,7 +132,7 @@ export default function UploadForm() {
         </label>
 
         <button type="submit" className="btn-block" disabled={busy}>
-          {busy ? "Publishing..." : "Publish hike"}
+          {busy ? "Publishing..." : "Publish"}
         </button>
         {status && <p className="status">{status}</p>}
       </div>

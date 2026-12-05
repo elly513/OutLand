@@ -551,3 +551,35 @@ body::before {
 .viewer-next {
   right: 0.5rem;
 }
+
+/* Stop photo swipes from skipping several photos on phones */
+.viewer-strip img,
+.cover img {
+  scroll-snap-stop: always;
+}
+
+/* Caption bar holds the photo number and the Remove button */
+.viewer-caption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Remove photo button (owner only) */
+.viewer-remove {
+  background: #b23a3a;
+  color: #ffffff;
+  border-radius: 8px;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.viewer-remove:hover {
+  background: #8f2c2c;
+}
+/* Restore the card lift on hover (the viewer is now outside the card, so it's safe) */
+.card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 22px rgba(31, 77, 43, 0.18);
+}

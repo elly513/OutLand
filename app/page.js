@@ -26,7 +26,7 @@ export default async function Home() {
     FROM posts
     ORDER BY created_at DESC
   `;
-  const images = await sql`SELECT post_id, image_url FROM post_images ORDER BY id`;
+  const images = await sql`SELECT id, post_id, image_url FROM post_images ORDER BY id`;
   const comments = await sql`
     SELECT id, post_id, parent_id, user_name, user_email, body, created_at::text AS created_at
     FROM comments
@@ -37,7 +37,7 @@ export default async function Home() {
 
   const imagesByPost = {};
   for (const img of images) {
-    (imagesByPost[img.post_id] ||= []).push(img.image_url);
+    (imagesByPost[img.post_id] ||= []).push({ id: img.id, url: img.image_url });
   }
 
   const commentsByPost = {};
@@ -77,6 +77,24 @@ export default async function Home() {
     if (!current?.user?.email) return;
     const id = Number(formData.get("id"));
     await sql`DELETE FROM posts WHERE id = ${id} AND user_email = ${current.user.email}`;
+    revalidatePath("/");
+  }
+
+  async function deletePhoto(formData) {
+    "use server";
+    const current = await auth();
+    if (!current?.user?.email) return;
+    const photoId = Number(formData.get("photo_id"));
+    // Only the post's owner can remove a photo, and a post must keep at least one
+    const rows = await sql`
+      SELECT pi.post_id,
+             (SELECT COUNT(*) FROM post_images x WHERE x.post_id = pi.post_id)::int AS total
+      FROM post_images pi
+      JOIN posts p ON p.id = pi.post_id
+      WHERE pi.id = ${photoId} AND p.user_email = ${current.user.email}
+    `;
+    if (rows.length === 0 || rows[0].total <= 1) return;
+    await sql`DELETE FROM post_images WHERE id = ${photoId}`;
     revalidatePath("/");
   }
 
@@ -246,7 +264,12 @@ export default async function Home() {
                     deleteAction={deletePost}
                   />
 
-                  <PhotoViewer photos={photos} place={post.place} />
+                  <PhotoViewer
+                    photos={photos}
+                    place={post.place}
+                    isOwner={isOwner}
+                    deletePhotoAction={deletePhoto}
+                  />
 
                   <div className="card-body">
                     <h3>{post.place}</h3>
