@@ -3,6 +3,26 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { upload } from "@vercel/blob/client";
+import heic2any from "heic2any";
+
+const IMAGE_EXT = /\.(jpe?g|png|webp|gif|heic|heif)$/i;
+const HEIC_EXT = /\.(heic|heif)$/i;
+
+function isImage(file) {
+  return file.type.startsWith("image/") || IMAGE_EXT.test(file.name);
+}
+
+function isHeic(file) {
+  return /heic|heif/i.test(file.type) || HEIC_EXT.test(file.name);
+}
+
+// Convert HEIC/HEIF photos to JPEG so every browser can display them
+async function toJpegIfNeeded(file) {
+  if (!isHeic(file)) return file;
+  const out = await heic2any({ blob: file, toType: "image/jpeg", quality: 0.85 });
+  const blob = Array.isArray(out) ? out[0] : out;
+  return new File([blob], file.name.replace(HEIC_EXT, ".jpg"), { type: "image/jpeg" });
+}
 
 export default function UploadForm() {
   const router = useRouter();
@@ -13,7 +33,7 @@ export default function UploadForm() {
   const [dragging, setDragging] = useState(false);
 
   function keepImages(list) {
-    return Array.from(list || []).filter((f) => f.type.startsWith("image/"));
+    return Array.from(list || []).filter(isImage);
   }
 
   function handlePick(e) {
@@ -49,8 +69,10 @@ export default function UploadForm() {
     try {
       const imageUrls = [];
       for (let i = 0; i < files.length; i++) {
+        setStatus(`Preparing photo ${i + 1} of ${files.length}...`);
+        const file = await toJpegIfNeeded(files[i]);
+
         setStatus(`Uploading photo ${i + 1} of ${files.length}...`);
-        const file = files[i];
         const safeName = file.name.replace(/\s+/g, "_");
         const blob = await upload(`hikes/${Date.now()}-${i}-${safeName}`, file, {
           access: "public",
@@ -86,7 +108,7 @@ export default function UploadForm() {
 
   return (
     <form className="upload-card" onSubmit={handleSubmit}>
-      <h2>Share Your OutLand Moment</h2>
+      <h2>Share Your Outland Moment</h2>
       <p className="upload-sub">Share your latest adventure with friends.</p>
 
       <div className="form-stack">
