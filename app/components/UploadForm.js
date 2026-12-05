@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { upload } from "@vercel/blob/client";
 
 export default function UploadForm() {
   const router = useRouter();
@@ -32,28 +33,55 @@ export default function UploadForm() {
 
   async function handleSubmit(e) {
     e.preventDefault();
+    const formEl = e.target;
     if (files.length === 0) {
       setStatus("Please choose at least one photo.");
       return;
     }
+    if (files.length > 20) {
+      setStatus("You can upload up to 20 photos per post.");
+      return;
+    }
+
+    const form = new FormData(formEl);
     setBusy(true);
-    setStatus("Publishing...");
 
-    const res = await fetch("/api/posts", {
-      method: "POST",
-      body: new FormData(e.target),
-    });
-    const data = await res.json();
+    try {
+      const imageUrls = [];
+      for (let i = 0; i < files.length; i++) {
+        setStatus(`Uploading photo ${i + 1} of ${files.length}...`);
+        const file = files[i];
+        const safeName = file.name.replace(/\s+/g, "_");
+        const blob = await upload(`hikes/${Date.now()}-${i}-${safeName}`, file, {
+          access: "public",
+          handleUploadUrl: "/api/upload",
+        });
+        imageUrls.push(blob.url);
+      }
 
-    if (res.ok) {
-      e.target.reset();
+      setStatus("Saving your hike...");
+      const res = await fetch("/api/posts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          place: form.get("place"),
+          hike_date: form.get("hike_date"),
+          story: form.get("story"),
+          image_urls: imageUrls,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Something went wrong.");
+
+      formEl.reset();
       setFiles([]);
       setStatus("Posted! Thanks for sharing.");
       router.refresh();
-    } else {
-      setStatus(data.error || "Something went wrong.");
+    } catch (err) {
+      setStatus(err.message || "Upload failed. Please try again.");
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   }
 
   return (
@@ -86,7 +114,7 @@ export default function UploadForm() {
         >
           <span style={{ fontSize: "1.6rem" }}>📷</span>
           <strong>Tap to add photos</strong>
-          <span>or drag and drop here (up to 10)</span>
+          <span>or drag and drop here (up to 20)</span>
           {files.length > 0 && (
             <span style={{ color: "var(--forest)", fontWeight: 600 }}>
               {files.length} photo{files.length > 1 ? "s" : ""} selected

@@ -3,6 +3,7 @@ import { sql } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 import UploadForm from "./components/UploadForm";
 import PostMenu from "./components/PostMenu";
+import PhotoViewer from "./components/PhotoViewer";
 
 export const dynamic = "force-dynamic";
 
@@ -208,9 +209,10 @@ export default async function Home() {
       </nav>
 
       <main>
-<p className="tagline">
-  <strong>OutLand</strong> is where our friends share the places we hike, from waterfalls and forest trails to the walks we take around Nairobi. Post your photos, tell the story of the place, and let others know how it was.
-</p>
+        <p className="tagline">
+          <strong>OutLand</strong> is where our friends share the places we hike, from waterfalls and forest trails to the walks we take around Nairobi. Post your photos, tell the story of the place, and let others know how it was.
+        </p>
+
         {session?.user ? (
           <UploadForm />
         ) : (
@@ -244,11 +246,7 @@ export default async function Home() {
                     deleteAction={deletePost}
                   />
 
-                  <div className={`cover ${photos.length > 1 ? "multi" : ""}`}>
-                    {photos.map((url) => (
-                      <img key={url} src={url} alt={post.place} />
-                    ))}
-                  </div>
+                  <PhotoViewer photos={photos} place={post.place} />
 
                   <div className="card-body">
                     <h3>{post.place}</h3>
