@@ -16,12 +16,40 @@ function isHeic(file) {
   return /heic|heif/i.test(file.type) || HEIC_EXT.test(file.name);
 }
 
-// Convert HEIC/HEIF photos to JPEG so every browser can display them
+function toJpegName(name) {
+  return name.replace(HEIC_EXT, ".jpg");
+}
+
+// Converts HEIC/HEIF to JPEG so every browser can show it.
+// If both methods fail, the original file is uploaded so the post still saves.
 async function toJpegIfNeeded(file) {
   if (!isHeic(file)) return file;
-  const out = await heic2any({ blob: file, toType: "image/jpeg", quality: 0.85 });
-  const blob = Array.isArray(out) ? out[0] : out;
-  return new File([blob], file.name.replace(HEIC_EXT, ".jpg"), { type: "image/jpeg" });
+
+  // Method 1: heic2any library
+  try {
+    const out = await heic2any({ blob: file, toType: "image/jpeg", quality: 0.85 });
+    const blob = Array.isArray(out) ? out[0] : out;
+    return new File([blob], toJpegName(file.name), { type: "image/jpeg" });
+  } catch (err) {
+    console.warn("heic2any failed, trying browser decoder", err);
+  }
+
+  // Method 2: the browser's own decoder (works on many iPhones and Safari)
+  try {
+    const bitmap = await createImageBitmap(file);
+    const canvas = document.createElement("canvas");
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    canvas.getContext("2d").drawImage(bitmap, 0, 0);
+    const blob = await new Promise((resolve, reject) =>
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("no blob"))), "image/jpeg", 0.85)
+    );
+    return new File([blob], toJpegName(file.name), { type: "image/jpeg" });
+  } catch (err) {
+    // Last resort: upload the original so the post still saves
+    console.warn("Could not convert, uploading original", err);
+    return file;
+  }
 }
 
 export default function UploadForm() {
@@ -100,7 +128,7 @@ export default function UploadForm() {
       setStatus("Posted! Thanks for sharing.");
       router.refresh();
     } catch (err) {
-      setStatus(err.message || "Upload failed. Please try again.");
+      setStatus(err?.message || "Upload failed. Please try again.");
     } finally {
       setBusy(false);
     }
